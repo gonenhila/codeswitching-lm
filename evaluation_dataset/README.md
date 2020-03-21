@@ -14,7 +14,7 @@ This project includes the dataset described in the [paper](https://arxiv.org/pdf
 
 If you haven't done so yet, as a first step after cloning/downloading the repository, you should fetch all data files using the **fetch_data.sh** script as follows (from the **codeswitching** folder):
 ```
-sh fetche_data.sh
+sh fetch_data.sh
 ```
 This will download all data files needed for this repository into the respective directories.
 

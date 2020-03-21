@@ -14,7 +14,7 @@ This project includes the data and models described in the [paper](https://arxiv
 
 As a first step, after cloning/downloading the repository, fetch all data files using the **fetch_data.sh** script as follows (from the **codeswitching** folder):
 ```
-sh fetche_data.sh
+sh fetch_data.sh
 ```
 This will download all data files needed for this repository into the respective directories.
 
