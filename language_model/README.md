@@ -50,7 +50,7 @@ python train_lm.py --dynet-weight-decay 0.00001 --new_test [--logfile <name>]
 
 ### Training a fine-tuned standard language model
 
-To train a model using the fine-tune protocal, first run the first phase - pretraining a model using monolingual data:
+To train a model using the fine-tune protocol, first run the first phase - pretraining a model using monolingual data:
 ```
 python train_lm.py --dynet-weight-decay 0.00001 --new_test --check_freq 6000 --finetune_p1 --logfile <name>
 ```
@@ -98,7 +98,7 @@ python train_lm_sets.py --logfile <name>
 
 ### Training a discriminative fine-tuned model
 
-To train a discriminative model using the fine-tune protocal, first run the first phase - pretraining a model using monolingual data:
+To train a discriminative model using the fine-tune protocol, first run the first phase - pretraining a model using monolingual data:
 ```
 python train_lm_sets.py --check_freq 6000 --finetune_p1 --logfile <name>
 ```
