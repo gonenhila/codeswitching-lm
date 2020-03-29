@@ -1,0 +1,6 @@
+language_model/data/*
+language_model/data.tar.gz
+evaluation_dataset/data/FSTs/*
+evaluation_dataset/data/alternatives/*
+evaluation_dataset/data/FSTs.tar.gz
+evaluation_dataset/data/alternatives.tar.gz

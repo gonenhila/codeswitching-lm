@@ -1,4 +1,3 @@
-
 import dynet as dy
 import sys
 import argparse
@@ -51,26 +50,22 @@ parser.add_argument("--lamb", default=1, type=float, help="value of lambda")
 parser.add_argument("--margin", default="wer", help="value of margin for loss")
 
 
-def wer(r, h):
-    #taken from https://martin-thoma.com/word-error-rate-calculation/
-
+def wer(reference, hypothesis):
     # initialisation
-    r = r.split()
-    h = h.split()
-    d = np.zeros((len(r)+1)*(len(h)+1), dtype=np.uint8)
-    d = d.reshape((len(r)+1, len(h)+1))
-    for i in range(len(r)+1):
-        for j in range(len(h)+1):
+    reference = reference.split()
+    hypothesis = hypothesis.split()
+    d = np.zeros((len(reference) + 1)*(len(hypothesis) + 1), dtype=np.uint16)
+    d = d.reshape((len(reference) + 1, len(hypothesis) + 1))
+
+    # computation
+    for i in range(len(reference) + 1):
+        for j in range(len(hypothesis) + 1):
             if i == 0:
                 d[0][j] = j
             elif j == 0:
                 d[i][0] = i
-
-    # computation
-    for i in range(1, len(r)+1):
-        for j in range(1, len(h)+1):
-            if r[i-1] == h[j-1]:
-                d[i][j] = d[i-1][j-1]
+            elif reference[i - 1] == hypothesis[j - 1]:
+                d[i][j] = d[i - 1][j - 1]
             else:
                 substitution = d[i-1][j-1] + 1
                 insertion    = d[i][j-1] + 1
@@ -150,7 +145,6 @@ def read_data(data_file, train = False):
 
 
 def evaluate(test):
-
     ranks = []
     for item in test:
         batch = [item.orig] + item.cs + item.en + item.sp
@@ -175,12 +169,10 @@ def evaluate(test):
 
 
 def get_batch_scores(batch, evaluate = False):
-
-    return model.get_batch_scores(batch, evaluate)[0]
+    return model.get_batch_scores(batch, evaluate)
 
 
 def calc_loss(batch_distances, batch_scores, lamb):
-
     batch_losses = [lamb * dy.scalarInput(d) - (batch_scores[0] - s) for s, d in zip(batch_scores[1:], batch_distances[1:])]
     losses_pos = [l if l.npvalue() >= 0 else dy.scalarInput(0) for l in batch_losses]
 

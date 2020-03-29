@@ -1,4 +1,3 @@
-
 import dynet as dy
 import numpy as np
 import random
@@ -11,12 +10,11 @@ class LM_sets(object):
 
         rnn = dy.LSTMBuilder(num_layers, input_dim, hidden_dim, model)
         self.init_rnn(rnn, init_scale_rnn)
-        if bilstm:
-            rnn_b = dy.LSTMBuilder(num_layers, input_dim, hidden_dim, model)
-            self.init_rnn(rnn_b, init_scale_rnn)
 
-        if bilstm:
-            hidden_dim = hidden_dim*2
+        rnn_b = dy.LSTMBuilder(num_layers, input_dim, hidden_dim, model)
+        self.init_rnn(rnn_b, init_scale_rnn)
+
+        hidden_dim = hidden_dim*2
 
         params = {}
         params["embeds"] = model.add_lookup_parameters((word_num, input_dim))
@@ -27,7 +25,7 @@ class LM_sets(object):
             self.init_param(params["W_p"], init_scale_params)
 
         trainer = dy.SimpleSGDTrainer(model, lr)
-        if clip_thr >0:
+        if clip_thr > 0:
             trainer.set_clip_threshold(clip_thr)
 
         self._model = model
@@ -116,7 +114,7 @@ class LM_sets(object):
             score = W*repr
             batch_scores.append(score)
 
-        return batch_scores, attention_weights
+        return batch_scores
 
     def save(self, logfile, vocab = None):
 
