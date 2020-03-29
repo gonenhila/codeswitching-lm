@@ -46,6 +46,7 @@ parser.add_argument("--init_scale_params", default=None, type=float, help="scale
 parser.add_argument("--check_freq", default=None, help="frequency of checking perp on dev and updating lr")
 parser.add_argument("--finetune_p1", action='store_true',help="train a model from monolingual data")
 parser.add_argument("--finetune_p2", help="name of model learned from momnolingual data")
+parser.add_argument("--resume_train", default=-1, type=int, help="epoch number to resume training from")
 parser.add_argument("--lamb", default=1, type=float, help="value of lambda")
 parser.add_argument("--margin", default="wer", help="value of margin for loss")
 
@@ -183,9 +184,8 @@ def calc_loss(batch_distances, batch_scores, lamb):
 
 
 def logstr(f, s):
-
-    print s
-    f.write(s)
+    print(s)
+    f.write('[' + time.time + ']  ' + s)
 
 
 def check_performance(epoch, train_acc, best_acc, best_epoch, batch_n = None):
@@ -222,30 +222,34 @@ def check_performance(epoch, train_acc, best_acc, best_epoch, batch_n = None):
 
 def train():
 
-    train_time = time.time()
+    train_start_time = time.time()
     best_acc = 0
     best_epoch = -1
 
     try:
         for epoch in range(args.epochs):
-            epoch_time = time.time()
+            epoch_start_time = time.time()
             random.shuffle(train_set)
             train_acc = 0
             train_loss = 0
-            for i, t_set in enumerate(train_set):
+            for idx, t_set in enumerate(train_set):
                 batch = [t_set.orig] + t_set.cs + t_set.en + t_set.sp
-                if args.check_freq and i > 0 and i % int(args.check_freq) == 0:
+
+                if args.check_freq and (idx > 0) and (idx % int(args.check_freq) == 0):
                     train_acc = (train_acc/float(args.check_freq))*100
-                    dev_acc, best_acc, best_epoch = check_performance(epoch, train_acc, best_acc, best_epoch, i)
+                    dev_acc, best_acc, best_epoch = check_performance(epoch, train_acc, best_acc, best_epoch, idx)
                     train_acc = 0
+
                 batch_scores = get_batch_scores(batch)
+
                 if np.argmax([s.npvalue() for s in batch_scores]) == 0:
                     train_acc += 1
+
                 batch_loss = calc_loss(t_set.distances, batch_scores, args.lamb)
                 ll = batch_loss.npvalue()
                 train_loss += ll
-                if i> 0 and i % 500 == 0:
-                    print "avg loss is", train_loss/float(500)
+                if (idx > 0) and (idx % 500 == 0):
+                    print("avg loss is", train_loss/float(500))
                     train_loss = 0
                 batch_loss.backward()
                 model.trainer_update()
@@ -254,13 +258,13 @@ def train():
                 train_acc = (train_acc/float(train_nbatches))*100
                 dev_acc, best_acc, best_epoch = check_performance(epoch, train_acc, best_acc, best_epoch)
 
-            logstr(f_log, "time for epoch number " + str(epoch) + " is: " + str(time.time() - epoch_time) + "\n\n")
+            logstr(f_log, "time for epoch number " + str(epoch) + " is: " + str(time.time() - epoch_start_time) + "\n\n")
 
 
     except KeyboardInterrupt:
         logstr(f_log, "Exiting from training early\n\n")
 
-    logstr(f_log, "time for training is: " + str(time.time() - train_time) + "\n\n")
+    logstr(f_log, "time for training is: " + str(time.time() - train_start_time) + "\n\n")
 
     # results
     logstr(f_log, "best acc is: " + str(best_acc) + "\n\n")
@@ -273,7 +277,11 @@ if __name__ == '__main__':
     random.seed(10)
     np.random.seed(10)
 
-    f_log = open("../models/" + args.logfile + ".txt", "w", 0)
+    if args.resume_train >= 0:
+        f_log = open("../models/" + args.logfile + ".txt", "a", 0)
+    else:
+        f_log = open("../models/" + args.logfile + ".txt", "w", 0)
+
     logstr(f_log, str(args) + "\n\n")
 
     START_TOKEN = "<s>"
@@ -281,18 +289,15 @@ if __name__ == '__main__':
     w2i = defaultdict(lambda: len(w2i))
     UNK = w2i["<unk>"]
 
+    if args.finetune_p1:
+        # use the monolingual data instead of the cs data
+        args.train = args.train_finetune
+    
     train_set, train_nbatches = read_data(args.train, True)
     dev_set, dev_nbatches = read_data(args.dev)
     test_set, test_nbatches = read_data(args.test)
-
-    if args.finetune_p1:
-
-        # use the monolingual data instead of the cs data
-        args.train = args.train_finetune
-        train_set, train_nbatches = read_data(args.train, True)
-
+    
     if args.finetune_p2:
-
         # the model needs to know the vocabulary of the monolingual data
         train_set_finetune, train_nbatches_finetune = read_data(args.train_finetune, True)
 
@@ -305,8 +310,13 @@ if __name__ == '__main__':
     if args.finetune_p2:
         # load pre-trained model
         model.load("../models/" + args.finetune_p2 + "_model")
-        print "loaded model", args.finetune_p2
+        print ("loaded model", args.finetune_p2)
 
+    if args.resume_train >= 0:
+        # load semi trained model
+        model.load("../models/" + args.logfile + "_model")
+        args.epoch -= args.resume_train
+        print ("loaded model", args.logfile, "resume training from epoch", args.resume_train)
 
     train()
 
