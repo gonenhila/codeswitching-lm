@@ -95,7 +95,7 @@ class LM_sets(object):
         state = self._rnn.initial_state()
         state_b = self._rnn_b.initial_state()
 
-        W = dy.parameter(self._params["W_p"])
+        W = self._params["W_p"]
 
         for seq in batch:
             # use word dropout when training
@@ -116,15 +116,13 @@ class LM_sets(object):
 
         return batch_scores
 
-    def save(self, logfile, vocab = None):
-
-        self._model.save("../models/" + logfile + "_model")
+    def save(self, model_name, vocab = None):
+        self._model.save("../models/" + model_name + "_model")
         if vocab:
-            with open("../models/" + logfile + "_vocab", "w") as f:
+            with open("../models/" + model_name + "_vocab", "w") as f:
                 for w in vocab:
                     f.write(w.encode("utf-8") + " " + str(vocab[w]) +"\n")
 
     def load(self, model_to_load):
-
         self._model.populate(model_to_load)
 
